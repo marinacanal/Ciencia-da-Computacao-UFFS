@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>tarot de gatos</title>
+    <style>
+      :root {
+        --sky-top: #0f1020;
+        --sky-mid: #292b45;
+        --sky-bottom: #5d5873;
+        --stone-dark: #7d7686;
+        --stone-mid: #a49ba8;
+        --stone-light: #dad2d5;
+        --ink: #19151a;
+        --paper: #f1ebee;
+        --paper-shadow: #ced0d8;
+        --moon: #f3f0d8;
+        --gold: #dac88d;
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #090b14;
+        color: #f4f0f2;
+      }
+
+      body {
+        display: grid;
+        place-items: center;
+      }
+
+      #game {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 35%, var(--sky-bottom) 100%);
+      }
+
+      .sky {
+        position: absolute;
+        inset: 0 0 50% 0;
+        background:
+          radial-gradient(circle at 12% 18%, rgba(255,255,255,0.8) 0 1px, transparent 2px),
+          radial-gradient(circle at 22% 26%, rgba(255,255,255,0.8) 0 1.5px, transparent 2.5px),
+          radial-gradient(circle at 46% 14%, rgba(255,255,255,0.8) 0 1.2px, transparent 2.2px),
+          radial-gradient(circle at 58% 32%, rgba(255,255,255,0.8) 0 1.8px, transparent 2.8px),
+          radial-gradient(circle at 74% 18%, rgba(255,255,255,0.8) 0 1.6px, transparent 2.6px),
+          radial-gradient(circle at 82% 22%, rgba(255,255,255,0.8) 0 1.1px, transparent 2.1px),
+          radial-gradient(circle at 88% 12%, rgba(255,255,255,0.8) 0 1.8px, transparent 2.8px),
+          radial-gradient(circle at 15% 42%, rgba(255,255,255,0.7) 0 1.3px, transparent 2.3px),
+          radial-gradient(circle at 69% 46%, rgba(255,255,255,0.75) 0 1.2px, transparent 2.2px),
+          radial-gradient(circle at 40% 40%, rgba(255,255,255,0.72) 0 1.6px, transparent 2.6px),
+          linear-gradient(180deg, rgba(8, 10, 18, 0.22), rgba(8, 10, 18, 0));
+        filter: none;
+      }
+
+      .sky::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0));
+      }
+
+      .moon {
+        position: absolute;
+        top: 42px;
+        right: 120px;
+        width: 92px;
+        height: 92px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 35%, #fffef1 0%, #f3f0d8 36%, #d7d9d3 100%);
+        box-shadow: 0 0 28px rgba(243, 240, 216, 0.6);
+        opacity: 0.85;
+      }
+
+      .game-title {
+        position: absolute;
+        top: 28px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 5;
+        font-size: clamp(1.1rem, 2vw, 2.1rem);
+        letter-spacing: 0.18em;
+        text-transform: lowercase;
+        color: #f9f1d9;
+        text-shadow: 2px 2px 0 rgba(75, 51, 36, 0.9), 0 0 18px rgba(255,255,255,0.2);
+        white-space: nowrap;
+      }
+
+      .card-stage {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .cards {
+        position: relative;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: min(5vw, 72px);
+        margin-top: 10vh;
+        width: min(82vw, 920px);
+        height: 340px;
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      .card {
+        position: relative;
+        width: 170px;
+        height: 248px;
+        border: 0;
+        background: transparent;
+        padding: 0;
+        cursor: pointer;
+        pointer-events: auto;
+        perspective: 1200px;
+        transition: transform 0.45s ease, filter 0.45s ease, opacity 0.45s ease, box-shadow 0.45s ease;
+        transform: rotate(var(--rotation, 0deg)) translateY(18px);
+        image-rendering: pixelated;
+      }
+
+      .card:nth-child(1) { --rotation: -16deg; }
+      .card:nth-child(2) { --rotation: 0deg; }
+      .card:nth-child(3) { --rotation: 16deg; }
+
+      .card:hover {
+        transform: rotate(var(--rotation, 0deg)) translateY(-6px) scale(1.02);
+      }
+
+      .card.selected {
+        position: relative;
+        z-index: 10;
+        filter: none;
+        transform: translateY(-30px) scale(1.62);
+      }
+
+      .card.selected:nth-child(1),
+      .card.selected:nth-child(3) {
+        transform: translateY(-20px) scale(1.62);
+      }
+
+      .card-inner {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        transition: transform 0.8s cubic-bezier(0.23, 0.7, 0.16, 1);
+      }
+
+      .card.flipped .card-inner {
+        transform: rotateY(180deg);
+      }
+
+      .card-face {
+        position: absolute;
+        inset: 0;
+        border-radius: 0;
+        overflow: hidden;
+        backface-visibility: hidden;
+        box-shadow:
+          0 18px 28px rgba(9, 14, 24, 0.32),
+          inset 0 0 0 4px rgba(255,255,255,0.46);
+        border: 3px solid rgba(20, 16, 30, 0.8);
+        image-rendering: pixelated;
+      }
+
+      .card-back {
+        background:
+          linear-gradient(135deg, #2a1836 0%, #3c2460 26%, #5d3c83 50%, #4d355d 100%);
+        border: 1px solid rgba(236, 220, 255, 0.7);
+      }
+
+      .card-back::before,
+      .card-back::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+      }
+
+      .card-back::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(circle at var(--star-1), rgba(255,255,255,0.75) 0 2px, transparent 3px),
+          radial-gradient(circle at var(--star-2), rgba(255,255,255,0.8) 0 2px, transparent 3px),
+          radial-gradient(circle at var(--star-3), rgba(255,255,255,0.7) 0 2px, transparent 3px),
+          radial-gradient(circle at var(--star-4), rgba(255,255,255,0.75) 0 2px, transparent 3px),
+          linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0));
+        opacity: 0.9;
+        animation: twinkle 4.5s ease-in-out infinite alternate;
+      }
+
+      .card-back::after {
+        inset: 14px;
+        border: 2px solid rgba(245, 233, 255, 0.8);
+        border-radius: 14px;
+        box-shadow: inset 0 0 0 2px rgba(110, 92, 148, 0.5);
+        background: transparent;
+      }
+
+      @keyframes twinkle {
+        0% { transform: scale(1) translateY(0px); opacity: 0.7; }
+        50% { transform: scale(1.04) translateY(-2px); opacity: 1; }
+        100% { transform: scale(0.98) translateY(1px); opacity: 0.8; }
+      }
+
+      .card-front {
+        background: linear-gradient(180deg, #fafafb 0%, #dddce1 100%);
+        transform: rotateY(180deg);
+      }
+
+      .card-shell {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        overflow: hidden;
+        border-radius: 0;
+        background: linear-gradient(180deg, #f7f3f8 0%, #e6e6ef 100%);
+        box-shadow: inset 0 0 0 3px rgba(18,18,24,0.3);
+      }
+
+      .card-header {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px 4px;
+        font-size: 0.64rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(25, 21, 26, 0.82);
+      }
+
+      .card-header .corner-star {
+        font-size: 0.9rem;
+      }
+
+      .card-illustration {
+        position: relative;
+        width: 100%;
+        height: 170px;
+        padding: 6px 10px 0;
+      }
+
+      .card-illustration svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        border-radius: 0;
+        image-rendering: pixelated;
+        filter: contrast(1.08) saturate(0.8);
+      }
+
+      .card-name {
+        width: 100%;
+        padding: 6px 12px 10px;
+        text-align: center;
+        font-size: 0.66rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(25, 21, 26, 0.88);
+        line-height: 1.4;
+      }
+
+      .card-detail {
+        position: absolute;
+        left: 50%;
+        bottom: 4vh;
+        transform: translateX(-50%);
+        width: min(52vw, 500px);
+        padding: 20px 20px 18px;
+        border-radius: 0;
+        background: rgba(18, 14, 22, 0.96);
+        box-shadow: 0 12px 30px rgba(3, 4, 8, 0.38);
+        border: 3px solid rgba(245, 213, 145, 0.8);
+        z-index: 8;
+        opacity: 1;
+        transition: opacity 0.3s ease, transform 0.3s ease;
+        pointer-events: auto;
+      }
+
+      .card-detail.hidden {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(-50%) translateY(8px);
+      }
+
+      .card-detail h2 {
+        margin: 0 0 10px;
+        font-size: clamp(1.2rem, 2vw, 2rem);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #f7f0d1;
+        text-shadow: 2px 2px 0 rgba(75, 51, 36, 0.8);
+      }
+
+      .card-detail p {
+        margin: 0;
+        font-size: clamp(0.86rem, 1.2vw, 1rem);
+        line-height: 1.6;
+        color: #f6f0e3;
+      }
+
+      .back-button {
+        position: absolute;
+        right: 12px;
+        top: 12px;
+        width: 34px;
+        height: 34px;
+        border: 2px solid rgba(245, 213, 145, 0.8);
+        background: rgba(24, 18, 30, 0.96);
+        color: #f7f0d1;
+        font-size: 1.4rem;
+        line-height: 1;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        transition: transform 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+        z-index: 12;
+        box-shadow: 0 6px 0 rgba(88, 54, 76, 0.9);
+        text-shadow: 2px 2px 0 rgba(75, 51, 36, 0.8);
+        padding: 0;
+      }
+
+      .back-button:hover {
+        transform: translateY(-2px);
+        background: rgba(34, 28, 42, 0.98);
+      }
+
+      .back-button.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      #game.darkened .sky,
+      #game.darkened .altar,
+      #game.darkened .moon {
+        filter: brightness(0.62) saturate(0.7);
+      }
+
+      #game.darkened .card:not(.selected) {
+        opacity: 0.7;
+        filter: brightness(0.7) saturate(0.7);
+      }
+
+      @media (max-width: 760px) {
+        .cards {
+          width: 92vw;
+          gap: 10px;
+          margin-top: 18vh;
+        }
+
+        .card {
+          width: 128px;
+          height: 194px;
+        }
+
+        .card.selected {
+          transform: translateY(-14px) scale(1.54);
+        }
+
+        .card-detail {
+          width: min(78vw, 420px);
+          bottom: 11vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game">
+      <div class="sky"></div>
+      <div class="moon" aria-hidden="true"></div>
+      <div class="game-title">deixe os gatos contarem.</div>
+
+    <div class="card-stage">
+        <div id="cards" class="cards" aria-live="polite"></div>
+      <div id="card-detail" class="card-detail hidden" aria-live="polite">
+        <button id="back-button" class="back-button hidden" type="button" aria-label="Fechar">×</button>
+      </div>
+    </div>
+    </div>
+
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
